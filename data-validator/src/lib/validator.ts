@@ -19,7 +19,7 @@ export function validateFile(
   parsedFile: ParsedFile,
   rules: ValidationRule[] = DEFAULT_RULES
 ): ValidationResult {
-  const issues = parsedFile.issues ?? [];
+  const issues: ValidationResult["issues"] = [];
 
   // Promote parse errors to file-level validation issues
   for (const msg of parsedFile.parseErrors) {
