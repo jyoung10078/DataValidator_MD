@@ -1,23 +1,26 @@
-import type { ParsedFile, ValidationResult, ValidationRule } from "./types";
-import { requiredFieldsRule, dateFormatRule } from "./rules";
+import type { ParsedFile, SchemaConfig, ValidationResult, ValidationRule } from "./types";
+import { requiredFieldsRule, dateFormatRule, duplicateRowsRule } from "./rules";
 
 /** The default rule set applied to every file. */
 export const DEFAULT_RULES: ValidationRule[] = [
   requiredFieldsRule,
   dateFormatRule,
+  duplicateRowsRule,
 ];
 
 /**
  * Run a set of validation rules against a parsed file and return a
  * consolidated ValidationResult.
  *
- * Rules are run in order. The first failing rule per record is reported
- * (one issue per rule per record). To collect all failures per record,
- * change the inner loop to not break early.
+ * Rules are run in order. Per-record rules fire once per record; file-level
+ * rules (validateFile) fire once after all records are processed.
+ *
+ * An optional SchemaConfig narrows which fields are checked by scoped rules.
  */
 export function validateFile(
   parsedFile: ParsedFile,
-  rules: ValidationRule[] = DEFAULT_RULES
+  rules: ValidationRule[] = DEFAULT_RULES,
+  schemaConfig?: SchemaConfig
 ): ValidationResult {
   const issues: ValidationResult["issues"] = [];
 
@@ -33,13 +36,25 @@ export function validateFile(
     });
   }
 
+  // Per-record pass
   for (let i = 0; i < parsedFile.records.length; i++) {
     const record = parsedFile.records[i];
     for (const rule of rules) {
-      const issue = rule.validate(record, i, parsedFile.headers);
-      if (issue) {
-        issues.push(issue);
+      const result = rule.validate(record, i, parsedFile.headers, schemaConfig);
+      if (!result) continue;
+      if (Array.isArray(result)) {
+        issues.push(...result);
+      } else {
+        issues.push(result);
       }
+    }
+  }
+
+  // File-level pass (e.g. duplicate detection)
+  for (const rule of rules) {
+    if (typeof rule.validateFile === "function") {
+      const fileIssues = rule.validateFile(parsedFile.records, parsedFile.headers, schemaConfig);
+      issues.push(...fileIssues);
     }
   }
 

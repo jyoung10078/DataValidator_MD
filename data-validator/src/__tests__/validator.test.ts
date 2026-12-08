@@ -19,6 +19,15 @@ describe("validateFile — required fields rule", () => {
     expect(issue?.field).toBe("first_name");
     expect(issue?.rowIndex).toBe(0);
   });
+
+  it("flags all empty fields in a record, not just the first", () => {
+    const csv = `member_id,first_name,last_name\n1001,,`;
+    const parsed = parseFileContent(csv, "missing.csv");
+    const result = validateFile(parsed);
+    const required = result.issues.filter((i) => i.rule === "REQUIRED_FIELD");
+    // Both first_name and last_name are empty
+    expect(required).toHaveLength(2);
+  });
 });
 
 describe("validateFile — date format rule", () => {
@@ -43,6 +52,14 @@ describe("validateFile — date format rule", () => {
     const issue = result.issues.find((i) => i.rule === "DATE_FORMAT");
     expect(issue).toBeDefined();
     expect(issue?.field).toBe("dob");
+  });
+
+  it("flags all bad date fields in a record, not just the first", () => {
+    const csv = `member_id,service_date,dob\n1001,bad,also-bad`;
+    const parsed = parseFileContent(csv, "baddates.csv");
+    const result = validateFile(parsed);
+    const dateFmt = result.issues.filter((i) => i.rule === "DATE_FORMAT");
+    expect(dateFmt).toHaveLength(2);
   });
 });
 

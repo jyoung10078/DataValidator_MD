@@ -54,12 +54,37 @@ export interface ValidationRule {
   description: string;
   severity: ValidationSeverity;
   /**
-   * Run against every record. Return an issue if the record fails,
-   * undefined otherwise.
+   * Run against every record. Return one or more issues if the record fails,
+   * undefined or empty array otherwise.
    */
   validate(
     record: DataRecord,
     rowIndex: number,
-    headers: string[]
-  ): ValidationIssue | undefined;
+    headers: string[],
+    schemaConfig?: SchemaConfig
+  ): ValidationIssue | ValidationIssue[] | undefined;
+  /**
+   * Optional file-level check run once after all per-record passes.
+   * Use this for rules that need to inspect the full record set (e.g. duplicates).
+   */
+  validateFile?(
+    records: DataRecord[],
+    headers: string[],
+    schemaConfig?: SchemaConfig
+  ): ValidationIssue[];
+}
+
+// ---------------------------------------------------------------------------
+// Schema configuration (persisted in localStorage on the client)
+// ---------------------------------------------------------------------------
+
+/**
+ * User-defined schema config that scopes validation to specific fields.
+ * When requiredFields is non-empty, only those fields are checked for presence.
+ * When dateFieldPatterns is non-empty, only columns matching those patterns are
+ * checked for date format (instead of the built-in pattern list).
+ */
+export interface SchemaConfig {
+  requiredFields: string[];
+  dateFieldPatterns: string[];
 }

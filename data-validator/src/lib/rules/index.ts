@@ -5,3 +5,4 @@
  */
 export { requiredFieldsRule } from "./requiredFields";
 export { dateFormatRule } from "./dateFormat";
+export { duplicateRowsRule } from "./duplicateRows";

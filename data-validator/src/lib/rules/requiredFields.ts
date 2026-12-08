@@ -1,34 +1,46 @@
-import type { DataRecord, ValidationIssue, ValidationRule } from "../types";
+import type { DataRecord, SchemaConfig, ValidationIssue, ValidationRule } from "../types";
 
 /**
  * Flags any cell that is present in the header but has an empty or
  * whitespace-only value.
  *
- * In practice you'll want to scope this to a specific list of required
- * columns once you know the schema. For now it fires on every blank cell
- * so you can see the shape of the data.
+ * Returns an issue for every failing field in the record (not just the first).
+ *
+ * When schemaConfig.requiredFields is non-empty only those specific field
+ * names are checked. Otherwise every field is checked (the original behavior).
  */
 export const requiredFieldsRule: ValidationRule = {
   id: "REQUIRED_FIELD",
-  description: "Every field must have a non-empty value.",
+  description: "Required fields must have a non-empty value.",
   severity: "error",
 
   validate(
     record: DataRecord,
-    rowIndex: number
-  ): ValidationIssue | undefined {
-    for (const [field, value] of Object.entries(record)) {
+    rowIndex: number,
+    _headers: string[],
+    schemaConfig?: SchemaConfig
+  ): ValidationIssue[] {
+    const fieldsToCheck =
+      schemaConfig && schemaConfig.requiredFields.length > 0
+        ? schemaConfig.requiredFields
+        : Object.keys(record);
+
+    const issues: ValidationIssue[] = [];
+
+    for (const field of fieldsToCheck) {
+      const value = record[field] ?? "";
       if (value.trim() === "") {
-        return {
+        issues.push({
           rowIndex,
           field,
           value,
           rule: "REQUIRED_FIELD",
           message: `Field "${field}" is empty.`,
           severity: "error",
-        };
+        });
       }
     }
-    return undefined;
+
+    return issues;
   },
 };

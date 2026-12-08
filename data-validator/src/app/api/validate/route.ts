@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { parseFileContent } from "@/lib/parser";
 import { validateFile } from "@/lib/validator";
+import type { SchemaConfig } from "@/lib/types";
 
 /**
  * POST /api/validate
  *
- * Accepts a multipart/form-data body with one or more files under the key "files".
- * Returns a JSON array of ValidationResult objects.
+ * Accepts a multipart/form-data body with:
+ *   - One or more files under the key "files"
+ *   - An optional JSON string under the key "schemaConfig"
+ *
+ * Returns a JSON array of ValidationResult objects (one per file).
  */
 export async function POST(req: NextRequest) {
   let formData: FormData;
@@ -29,6 +33,20 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Parse optional schema config
+  let schemaConfig: SchemaConfig | undefined;
+  const schemaConfigRaw = formData.get("schemaConfig");
+  if (typeof schemaConfigRaw === "string" && schemaConfigRaw.trim() !== "") {
+    try {
+      schemaConfig = JSON.parse(schemaConfigRaw) as SchemaConfig;
+    } catch {
+      return NextResponse.json(
+        { error: "Could not parse schemaConfig — expected a JSON string." },
+        { status: 400 }
+      );
+    }
+  }
+
   const results = await Promise.all(
     fileEntries.map(async (entry) => {
       if (!(entry instanceof File)) {
@@ -44,7 +62,7 @@ export async function POST(req: NextRequest) {
 
       try {
         const parsed = parseFileContent(content, entry.name);
-        return validateFile(parsed);
+        return validateFile(parsed, undefined, schemaConfig);
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         return { error: message, fileName: entry.name };
