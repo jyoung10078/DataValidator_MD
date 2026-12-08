@@ -5,7 +5,7 @@ A tool for validating incoming medical and claims data files — the kind that g
 ## What it does
 
 You upload a CSV or TXT file, and the app parses it, runs a set of validation rules across every row, and gives you back a report of everything it found. Issues are tagged with the row number, column name, the rule that fired, and a severity level (error, warning, or info).
-
+ 
 Right now it checks two things:
 
 - **Required fields** — flags any cell that came through empty or blank
