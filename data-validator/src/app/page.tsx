@@ -7,7 +7,7 @@ type ApiResponse = ValidationResult | { error: string; fileName?: string };
 
 function isError(r: ApiResponse): r is { error: string; fileName?: string } {
   return "error" in r;
-}
+} 
 
 export default function HomePage() {
   const [results, setResults] = useState<ApiResponse[]>([]);
